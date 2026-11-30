@@ -1,3 +1,4 @@
+import 'package:StarSight/business_layer/app_version_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -433,6 +434,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     // ── Contact support ──
                     _buildContactCard(context),
                     const SizedBox(height: 18),
+
+                    const SizedBox(height: 16),
+                    AppVersionLabel(color: _HcPalette.mutedGrey),
+                    const SizedBox(height: 24),
 
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 8),

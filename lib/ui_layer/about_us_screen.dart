@@ -1,3 +1,4 @@
+import 'package:StarSight/business_layer/app_version_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,7 +34,7 @@ class AboutUsScreen extends StatelessWidget {
   Future<void> _contactSupport(BuildContext context) async {
     final uri = Uri.parse(
       'mailto:${_AbSupport.email}'
-          '?subject=${Uri.encodeComponent(_AbSupport.subject)}',
+      '?subject=${Uri.encodeComponent(_AbSupport.subject)}',
     );
 
     bool opened = false;
@@ -84,7 +85,7 @@ class AboutUsScreen extends StatelessWidget {
                       icon: Icons.favorite_rounded,
                       title: 'OUR PURPOSE',
                       body:
-                      'We believe that early childhood learning should be '
+                          'We believe that early childhood learning should be '
                           'engaging, interactive, and enjoyable. StarSight was '
                           'developed to support parents and teachers in '
                           'observing children\'s interactions with various '
@@ -99,13 +100,19 @@ class AboutUsScreen extends StatelessWidget {
                     const SizedBox(height: 20),
 
                     // ── What we offer ──
-                    _buildSectionTitle('WHAT STARSIGHT OFFERS', _AbPalette.teal),
+                    _buildSectionTitle(
+                      'WHAT STARSIGHT OFFERS',
+                      _AbPalette.teal,
+                    ),
                     const SizedBox(height: 14),
                     _buildFeaturesCard(),
                     const SizedBox(height: 20),
 
                     // ── Learning worlds ──
-                    _buildSectionTitle('OUR LEARNING WORLDS', _AbPalette.orange),
+                    _buildSectionTitle(
+                      'OUR LEARNING WORLDS',
+                      _AbPalette.orange,
+                    ),
                     const SizedBox(height: 6),
                     const Text(
                       'StarSight features five interactive learning categories:',
@@ -127,7 +134,7 @@ class AboutUsScreen extends StatelessWidget {
                       icon: Icons.shield_outlined,
                       title: 'OUR COMMITMENT',
                       body:
-                      'StarSight is designed to support, not replace, the '
+                          'StarSight is designed to support, not replace, the '
                           'guidance and supervision of parents and teachers. '
                           'Its behavioral indicators are estimates based on '
                           'observable actions during gameplay and are not '
@@ -143,7 +150,9 @@ class AboutUsScreen extends StatelessWidget {
 
                     // ── Team ──
                     _buildSectionTitle(
-                        'MEET THE DEVELOPMENT TEAM', _AbPalette.titleSky),
+                      'MEET THE DEVELOPMENT TEAM',
+                      _AbPalette.titleSky,
+                    ),
                     const SizedBox(height: 14),
                     _buildTeamCard(),
                     const SizedBox(height: 20),
@@ -153,7 +162,7 @@ class AboutUsScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     const Text(
                       'Have questions, feedback, or concerns? '
-                          'We\'d love to hear from you!',
+                      'We\'d love to hear from you!',
                       style: TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 13,
@@ -165,6 +174,10 @@ class AboutUsScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     _buildContactCard(context),
                     const SizedBox(height: 32),
+
+                    const SizedBox(height: 16),
+                    AppVersionLabel(color: _AbPalette.mutedGrey),
+                    const SizedBox(height: 24),
 
                     Center(
                       child: Text(
@@ -219,7 +232,12 @@ class AboutUsScreen extends StatelessWidget {
         color = palette[(letterIndex ~/ 2) % palette.length];
         letterIndex++;
       }
-      spans.add(TextSpan(text: char, style: TextStyle(color: color)));
+      spans.add(
+        TextSpan(
+          text: char,
+          style: TextStyle(color: color),
+        ),
+      );
     }
     return RichText(
       textAlign: TextAlign.center,
@@ -299,8 +317,8 @@ class AboutUsScreen extends StatelessWidget {
           const SizedBox(height: 14),
           const Text(
             'StarSight is an AI-assisted learning and behavioral observation '
-                'application designed to support early childhood development '
-                'through interactive, play-based learning activities.',
+            'application designed to support early childhood development '
+            'through interactive, play-based learning activities.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Nunito',
@@ -313,11 +331,11 @@ class AboutUsScreen extends StatelessWidget {
           const SizedBox(height: 10),
           const Text(
             'Developed by IntelliStar, StarSight provides parents and '
-                'teachers with an additional way to observe how children '
-                'interact with different learning activities. By combining '
-                'engaging educational games with AI-assisted behavioral '
-                'tracking, the application provides insights into children\'s '
-                'observable attention, focus, and engagement during gameplay.',
+            'teachers with an additional way to observe how children '
+            'interact with different learning activities. By combining '
+            'engaging educational games with AI-assisted behavioral '
+            'tracking, the application provides insights into children\'s '
+            'observable attention, focus, and engagement during gameplay.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Nunito',
@@ -444,10 +462,7 @@ class AboutUsScreen extends StatelessWidget {
               ),
             ),
             if (i != items.length - 1)
-              Divider(
-                height: 1,
-                color: borderColor.withValues(alpha: 0.25),
-              ),
+              Divider(height: 1, color: borderColor.withValues(alpha: 0.25)),
           ],
         ],
       ),
@@ -459,34 +474,34 @@ class AboutUsScreen extends StatelessWidget {
       borderColor: _AbPalette.teal,
       items: const [
         (
-        Icons.sports_esports_rounded,
-        _AbPalette.orange,
-        'Play-Based Learning',
-        'Interactive activities covering letters, numbers, values, basic '
-            'concepts, colors, patterns, and puzzles.',
+          Icons.sports_esports_rounded,
+          _AbPalette.orange,
+          'Play-Based Learning',
+          'Interactive activities covering letters, numbers, values, basic '
+              'concepts, colors, patterns, and puzzles.',
         ),
         (
-        Icons.visibility_rounded,
-        _AbPalette.teal,
-        'Behavioral Observation',
-        'AI-assisted tracking of observable behaviors during gameplay, '
-            'including eye and gaze movement, head movement, facial cues, '
-            'and screen interactions.',
+          Icons.visibility_rounded,
+          _AbPalette.teal,
+          'Behavioral Observation',
+          'AI-assisted tracking of observable behaviors during gameplay, '
+              'including eye and gaze movement, head movement, facial cues, '
+              'and screen interactions.',
         ),
         (
-        Icons.insights_rounded,
-        _AbPalette.titleSky,
-        'Behavioral Reports',
-        'Organized insights into estimated attention, focus, and '
-            'engagement to help parents and teachers observe children\'s '
-            'interactions with learning activities.',
+          Icons.insights_rounded,
+          _AbPalette.titleSky,
+          'Behavioral Reports',
+          'Organized insights into estimated attention, focus, and '
+              'engagement to help parents and teachers observe children\'s '
+              'interactions with learning activities.',
         ),
         (
-        Icons.family_restroom_rounded,
-        _AbPalette.deepNavyBlue,
-        'Parental Controls',
-        'Settings for managing child profiles, audio preferences, and '
-            'screen-time limits.',
+          Icons.family_restroom_rounded,
+          _AbPalette.deepNavyBlue,
+          'Parental Controls',
+          'Settings for managing child profiles, audio preferences, and '
+              'screen-time limits.',
         ),
       ],
     );
@@ -497,35 +512,35 @@ class AboutUsScreen extends StatelessWidget {
       borderColor: _AbPalette.orange,
       items: const [
         (
-        Icons.park_rounded,
-        _AbPalette.teal,
-        'Alphabet Forest',
-        'Explore letters, letter recognition, and pronunciation.',
+          Icons.park_rounded,
+          _AbPalette.teal,
+          'Alphabet Forest',
+          'Explore letters, letter recognition, and pronunciation.',
         ),
         (
-        Icons.home_rounded,
-        _AbPalette.orange,
-        'Lumi Town',
-        'Discover values, emotions, family, and everyday manners.',
+          Icons.home_rounded,
+          _AbPalette.orange,
+          'Lumi Town',
+          'Discover values, emotions, family, and everyday manners.',
         ),
         (
-        Icons.ac_unit_rounded,
-        _AbPalette.titleSky,
-        'Arctic Numberland',
-        'Practice number recognition, tracing, and counting.',
+          Icons.ac_unit_rounded,
+          _AbPalette.titleSky,
+          'Arctic Numberland',
+          'Practice number recognition, tracing, and counting.',
         ),
         (
-        Icons.water_rounded,
-        _AbPalette.deepNavyBlue,
-        'Discovery Lagoon',
-        'Explore basic concepts and learn about the world around us.',
+          Icons.water_rounded,
+          _AbPalette.deepNavyBlue,
+          'Discovery Lagoon',
+          'Explore basic concepts and learn about the world around us.',
         ),
         (
-        Icons.extension_rounded,
-        _AbPalette.titleGold,
-        'Puzzle Glade',
-        'Develop problem-solving skills through matching, sorting, '
-            'patterns, and puzzles.',
+          Icons.extension_rounded,
+          _AbPalette.titleGold,
+          'Puzzle Glade',
+          'Develop problem-solving skills through matching, sorting, '
+              'patterns, and puzzles.',
         ),
       ],
     );
@@ -556,7 +571,7 @@ class AboutUsScreen extends StatelessWidget {
         children: [
           const Text(
             'StarSight is developed by IntelliStar, a team of three Bachelor '
-                'of Science in Information Technology students:',
+            'of Science in Information Technology students:',
             style: TextStyle(
               fontFamily: 'Nunito',
               fontSize: 13,
@@ -600,9 +615,9 @@ class AboutUsScreen extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
             'Together, the team developed StarSight as a project that brings '
-                'together technology, interactive learning, and AI-assisted '
-                'behavioral observation to support early childhood '
-                'development.',
+            'together technology, interactive learning, and AI-assisted '
+            'behavioral observation to support early childhood '
+            'development.',
             style: TextStyle(
               fontFamily: 'Nunito',
               fontSize: 13,
@@ -632,19 +647,13 @@ class AboutUsScreen extends StatelessWidget {
             label: 'Development Team',
             value: 'IntelliStar',
           ),
-          Divider(
-            height: 1,
-            color: _AbPalette.yellow.withValues(alpha: 0.4),
-          ),
+          Divider(height: 1, color: _AbPalette.yellow.withValues(alpha: 0.4)),
           _ContactRow(
             icon: Icons.star_rounded,
             label: 'Application',
             value: 'StarSight',
           ),
-          Divider(
-            height: 1,
-            color: _AbPalette.yellow.withValues(alpha: 0.4),
-          ),
+          Divider(height: 1, color: _AbPalette.yellow.withValues(alpha: 0.4)),
           _ContactRow(
             icon: Icons.email_outlined,
             label: 'Email',
