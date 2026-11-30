@@ -79,7 +79,7 @@ class _ParentAgeVerificationState extends State<ParentAgeVerification> {
       AppDialog.showError(
         context,
         message:
-            "Access Denied. Grownups must be between 18 and 100 years old.",
+            "Grownups must be 18 years old above.",
       );
     }
   }

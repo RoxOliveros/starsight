@@ -101,7 +101,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     } else if (lower.contains('arctic numberland')) {
       return 'A chilly numbers world where children practice counting, shapes, and simple math concepts through playful, interactive challenges.';
     } else if (lower.contains('discovery lagoon')) {
-      return 'An underwater adventure where children explore science and nature through hands-on experiments and guided exploration activities.';
+      return 'An underwater adventure where children explore concepts and nature through hands-on experiments and guided exploration activities.';
     } else if (lower.contains('puzzle glade')) {
       return 'A playful puzzle world where children build logic, memory, and problem-solving skills through fun, interactive brain games.';
     }
