@@ -452,18 +452,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-
-                    Center(
-                      child: Text(
-                        'StarSight v0.3.0',
-                        style: TextStyle(
-                          fontFamily: _HcFonts.fredoka,
-                          fontSize: 12,
-                          color: _HcPalette.mutedGrey.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

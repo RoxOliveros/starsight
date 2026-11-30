@@ -166,17 +166,6 @@ class AboutUsScreen extends StatelessWidget {
                     _buildContactCard(context),
                     const SizedBox(height: 32),
 
-                    // ── Footer ──
-                    Center(
-                      child: Text(
-                        'StarSight v0.3.0',
-                        style: TextStyle(
-                          fontFamily: _AbFonts.fredoka,
-                          fontSize: 12,
-                          color: _AbPalette.mutedGrey.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ),
                     Center(
                       child: Text(
                         'IntelliStar™',
