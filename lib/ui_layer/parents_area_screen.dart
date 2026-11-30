@@ -1,3 +1,4 @@
+import 'package:StarSight/business_layer/app_version_label.dart';
 import 'package:StarSight/ui_layer/child_profile_screen.dart';
 import 'package:StarSight/ui_layer/starsight_setup_dialog.dart';
 import 'package:flutter/material.dart';
@@ -159,8 +160,6 @@ class ParentsAreaScreen extends StatefulWidget {
 }
 
 class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
-  String _appVersion = '';
-
   List<ChildProfile> _children = [];
   int _selectedIndex = 0;
   bool _loading = true;
@@ -177,7 +176,6 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAppVersion();
 
     OrientationService.setPortrait();
     // Time spent in the Parent's Area shouldn't count as the child's play time.
@@ -193,15 +191,6 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
 
     ScreenTimeService.instance.resume();
     super.dispose();
-  }
-
-  Future<void> _loadAppVersion() async {
-    final info = await PackageInfo.fromPlatform();
-    if (mounted) {
-      setState(() {
-        _appVersion = 'StarSight v${info.version}';
-      });
-    }
   }
 
   Future<void> _loadChildren() async {
@@ -729,15 +718,9 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Center(
-            child: Text(
-              _appVersion.isEmpty ? 'StarSight' : _appVersion,
-              style: TextStyle(
-                fontFamily: AppTextStyles.fredoka,
-                fontSize: 12,
-                color: ColorTheme.mutedGrey.withValues(alpha: 0.9),
-              ),
-            ),
+          AppVersionLabel(
+            color: ColorTheme.mutedGrey.withValues(alpha: 0.9),
+            fontFamily: AppTextStyles.fredoka,
           ),
           Center(
             child: Text(
