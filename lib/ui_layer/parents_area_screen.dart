@@ -193,7 +193,7 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
     super.dispose();
   }
 
-  Future<void> _loadChildren() async {
+  Future<void> _loadChildren({String? selectId}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -209,22 +209,13 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
 
     try {
       final rawChildren = await DatabaseService().getChildren();
-      // The one real avatar this account has actually selected (see
-      // AvatarStorage in avatar_picker_dialog.dart) — used as the fallback
-      // for any child without its own avatarPath field in Firestore.
-      final accountAvatarPath = await AvatarStorage.getSelectedAvatarPath();
 
       final children = rawChildren
-          .map(
-            (data) => ChildProfile.fromMap(
-              data['id'] as String,
-              data,
-              fallbackAvatarPath: accountAvatarPath,
-            ),
-          )
+          .map((data) => ChildProfile.fromMap(data['id'] as String, data))
           .toList();
 
-      final selectedId = _selectedChild?.id; // null on the very first load
+      final selectedId =
+          selectId ?? _selectedChild?.id; // selectId wins when given
       var activeIndex = selectedId == null
           ? -1
           : children.indexWhere((c) => c.id == selectedId);
@@ -296,11 +287,22 @@ class _ParentsAreaScreenState extends State<ParentsAreaScreen> {
   }
 
   Future<void> _addChild() async {
+    final oldIds = _children.map((c) => c.id).toSet();
+
     final added = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => const AddChildScreen()),
     );
-    if (added == true) _loadChildren();
+    if (added != true) return;
+
+    // Find the child that wasn't in the list before.
+    final latest = await DatabaseService().getChildren();
+    final newIds = latest
+        .map((c) => c['id'] as String)
+        .where((id) => !oldIds.contains(id))
+        .toList();
+
+    await _loadChildren(selectId: newIds.isNotEmpty ? newIds.first : null);
   }
 
   Future<void> _openMenuItem(String label) async {

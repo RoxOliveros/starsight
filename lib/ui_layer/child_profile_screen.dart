@@ -251,13 +251,7 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
 
       ChildProfile? child;
       if (childData != null) {
-        // Same avatar fallback as ParentsAreaScreen.
-        final accountAvatarPath = await AvatarStorage.getSelectedAvatarPath();
-        child = ChildProfile.fromMap(
-          childData['id'] as String,
-          childData,
-          fallbackAvatarPath: accountAvatarPath,
-        );
+        child = ChildProfile.fromMap(childData['id'] as String, childData);
       } else {
         // Not found in Firestore: fall back to the child we were given,
         // otherwise say so instead of showing someone else's data.

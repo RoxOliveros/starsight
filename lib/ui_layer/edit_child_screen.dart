@@ -29,13 +29,13 @@ class EditChildScreen extends StatefulWidget {
 
   /// Convenience: opens the screen and returns what happened.
   static Future<EditChildResult> open(
-      BuildContext context, {
-        required String childId,
-        required String initialNickname,
-        DateTime? initialBirthdate,
-        String? initialGender,
-        String? avatarPath,
-      }) async {
+    BuildContext context, {
+    required String childId,
+    required String initialNickname,
+    DateTime? initialBirthdate,
+    String? initialGender,
+    String? avatarPath,
+  }) async {
     final result = await Navigator.push<EditChildResult>(
       context,
       MaterialPageRoute(
@@ -89,7 +89,8 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
   bool get _hasChanges {
     final b = widget.initialBirthdate;
-    final sameDate = (b == null && _birthdate == null) ||
+    final sameDate =
+        (b == null && _birthdate == null) ||
         (b != null &&
             _birthdate != null &&
             b.year == _birthdate!.year &&
@@ -230,10 +231,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
           ),
           todayForegroundColor: WidgetStateProperty.all(ColorTheme.brown),
           todayBackgroundColor: WidgetStateProperty.all(Colors.transparent),
-          todayBorder: const BorderSide(
-            color: ColorTheme.titleGold,
-            width: 2,
-          ),
+          todayBorder: const BorderSide(color: ColorTheme.titleGold, width: 2),
           yearForegroundColor: WidgetStateProperty.all(ColorTheme.brown),
           yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
@@ -354,7 +352,8 @@ class _EditChildScreenState extends State<EditChildScreen> {
       icon: Icons.save_rounded,
       accent: ColorTheme.teal,
       title: 'Save changes?',
-      message: "Are you sure you want to save these changes to "
+      message:
+          "Are you sure you want to save these changes to "
           "$nickname's profile?",
       confirmLabel: 'Yes, save',
       cancelLabel: 'Not yet',
@@ -395,10 +394,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
       // The account-level avatar is what other screens fall back to, so
       // keep it in sync when this is the child currently selected.
-      final activeChildId = await db.getNickname();
-      if (activeChildId == widget.childId) {
-        await AvatarStorage.setSelectedAvatarPath(_avatarPath);
-      }
+
       if (!mounted) return;
     }
 
@@ -416,7 +412,9 @@ class _EditChildScreenState extends State<EditChildScreen> {
     final children = await db.getChildren();
     if (!mounted) return;
     if (children.length <= 1) {
-      _fail("You can't delete the only child profile. Add another child first.");
+      _fail(
+        "You can't delete the only child profile. Add another child first.",
+      );
       return;
     }
 
@@ -480,24 +478,24 @@ class _EditChildScreenState extends State<EditChildScreen> {
           height: 48,
           child: emphasizeCancel
               ? OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: accent,
-              side: BorderSide(color: accent, width: 2),
-              shape: const StadiumBorder(),
-            ),
-            child: _dialogButtonText(confirmLabel, accent),
-          )
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    side: BorderSide(color: accent, width: 2),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: _dialogButtonText(confirmLabel, accent),
+                )
               : ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: const StadiumBorder(),
-            ),
-            child: _dialogButtonText(confirmLabel, Colors.white),
-          ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: _dialogButtonText(confirmLabel, Colors.white),
+                ),
         );
 
         final cancelButton = SizedBox(
@@ -505,28 +503,31 @@ class _EditChildScreenState extends State<EditChildScreen> {
           height: 48,
           child: emphasizeCancel
               ? ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ColorTheme.teal,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: const StadiumBorder(),
-            ),
-            child: _dialogButtonText(cancelLabel, Colors.white),
-          )
+                  onPressed: () => Navigator.pop(ctx, false),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorTheme.teal,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: _dialogButtonText(cancelLabel, Colors.white),
+                )
               : TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            style: TextButton.styleFrom(
-              foregroundColor: ColorTheme.brown,
-              shape: const StadiumBorder(),
-            ),
-            child: _dialogButtonText(cancelLabel, ColorTheme.brown),
-          ),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: ColorTheme.brown,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: _dialogButtonText(cancelLabel, ColorTheme.brown),
+                ),
         );
 
         return Dialog(
           backgroundColor: ColorTheme.cream,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
             side: BorderSide(color: accent.withValues(alpha: 0.5), width: 3),
@@ -697,7 +698,8 @@ class _EditChildScreenState extends State<EditChildScreen> {
       icon: Icons.edit_note_rounded,
       accent: ColorTheme.orange,
       title: 'Discard changes?',
-      message: 'Your edits have not been saved yet. '
+      message:
+          'Your edits have not been saved yet. '
           'If you leave now, they will be lost.',
       confirmLabel: 'Discard',
       cancelLabel: 'Keep editing',
@@ -743,7 +745,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -788,7 +790,12 @@ class _EditChildScreenState extends State<EditChildScreen> {
         color = palette[pairIndex % palette.length];
         letterIndex++;
       }
-      spans.add(TextSpan(text: char, style: TextStyle(color: color)));
+      spans.add(
+        TextSpan(
+          text: char,
+          style: TextStyle(color: color),
+        ),
+      );
     }
     return RichText(
       textAlign: TextAlign.center,
@@ -884,9 +891,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 child: _genderTile('Girl', _girlAsset, Icons.girl_rounded),
               ),
               const SizedBox(width: 16),
-              Expanded(
-                child: _genderTile('Boy', _boyAsset, Icons.boy_rounded),
-              ),
+              Expanded(child: _genderTile('Boy', _boyAsset, Icons.boy_rounded)),
             ],
           ),
         ],
@@ -996,13 +1001,14 @@ class _EditChildScreenState extends State<EditChildScreen> {
                         ),
                         boxShadow: selected
                             ? [
-                          BoxShadow(
-                            color: ColorTheme.orange
-                                .withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
+                                BoxShadow(
+                                  color: ColorTheme.orange.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
                             : null,
                       ),
                       child: Opacity(
@@ -1112,29 +1118,29 @@ class _EditChildScreenState extends State<EditChildScreen> {
         onPressed: _saving ? null : _save,
         child: _saving
             ? const SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Colors.white,
-          ),
-        )
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              )
             : const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle_rounded, size: 22),
-            SizedBox(width: 8),
-            Text(
-              'SAVE CHANGES',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fredoka,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_rounded, size: 22),
+                  SizedBox(width: 8),
+                  Text(
+                    'SAVE CHANGES',
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.fredoka,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1197,16 +1203,14 @@ class _EditChildScreenState extends State<EditChildScreen> {
     ),
     filled: true,
     fillColor: Colors.white,
-    contentPadding:
-    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: const BorderSide(color: ColorTheme.orange, width: 2.5),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide:
-      const BorderSide(color: ColorTheme.deepNavyBlue, width: 2.5),
+      borderSide: const BorderSide(color: ColorTheme.deepNavyBlue, width: 2.5),
     ),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
