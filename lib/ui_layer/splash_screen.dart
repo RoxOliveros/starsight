@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:StarSight/ui_layer/dashboard.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:StarSight/ui_layer/consent_screen.dart';
+import 'package:StarSight/ui_layer/offline_card.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -170,6 +171,13 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Wait for the loading bar to finish reaching 100%
     await _loadingController.forward();
+    // Offline check: show the card and wait until the connection is back
+    if (!mounted) return;
+    if (!await ConnectivityService.hasInternet()) {
+      if (!mounted) return;
+      await showOfflineCard(context);
+    }
+    if (!mounted) return;
     // --- UPDATED LOGIC: Auth Check + Database Safety Check + Permissions ---
     if (mounted) {
       final user = FirebaseAuth.instance.currentUser;
