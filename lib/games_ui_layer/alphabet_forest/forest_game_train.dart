@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:StarSight/business_layer/app_audio_lifecycle_mixin.dart';
+import 'package:StarSight/games_ui_layer/alphabet_forest/forest_flow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -67,16 +68,21 @@ class _AlphabetTrainGameState extends State<AlphabetTrainGame>
   final GameTapTracker _tapTracker = GameTapTracker();
 
   // ── ASSETS ───────────────────────────────────────────────────────────────
-  static const String _bgImage = 'assets/images/backgrounds/bg_game_forest_train_path.png';
+  static const String _bgImage =
+      'assets/images/backgrounds/bg_game_forest_train_path.png';
   static const String _dogImage = 'assets/images/characters/dog.png';
-  static const String _trainHeadImage = 'assets/images/objects/forest/train_head.png';
-  static const String _trainWagonImage = 'assets/images/objects/forest/train_wagon.png';
+  static const String _trainHeadImage =
+      'assets/images/objects/forest/train_head.png';
+  static const String _trainWagonImage =
+      'assets/images/objects/forest/train_wagon.png';
 
   static const String _audioBase = ForestAudioAssets.base;
   static const String _audioIntro = '$_audioBase/alphabet_train_intro.wav';
-  static const String _audioInstruction = '$_audioBase/alphabet_train_instruction.wav';
+  static const String _audioInstruction =
+      '$_audioBase/alphabet_train_instruction.wav';
   static const String _audioCorrect = '$_audioBase/alphabet_train_correct.wav';
-  static const String _audioRoundComplete = '$_audioBase/alphabet_train_round_complete.wav';
+  static const String _audioRoundComplete =
+      '$_audioBase/alphabet_train_round_complete.wav';
   static const String _audioWin = '$_audioBase/alphabet_train_win.wav';
 
   // ── GAME STRUCTURE ───────────────────────────────────────────────────────
@@ -390,7 +396,7 @@ class _AlphabetTrainGameState extends State<AlphabetTrainGame>
             Navigator.of(context).pop();
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (_) => AlphabetForestFinaleGame(level: widget.level + 1),
+                builder: (_) => ForestFlow.screenAfterLevel(widget.level),
               ),
             );
           },
@@ -498,16 +504,20 @@ class _AlphabetTrainGameState extends State<AlphabetTrainGame>
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: slot
           ? BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 3),
-      )
+              color: Colors.white.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white, width: 3),
+            )
           : null,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Image.asset(_trainWagonImage,
-              width: size, height: size, fit: BoxFit.contain),
+          Image.asset(
+            _trainWagonImage,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+          ),
           _hintLetter(text, size),
         ],
       ),
@@ -565,7 +575,8 @@ class _AlphabetTrainGameState extends State<AlphabetTrainGame>
     final slotCy = 90 + h1 / 2 - 4;
 
     // The "B" card in the choices row
-    final choicesW = demoChoices.length * cardSize + (demoChoices.length - 1) * 18;
+    final choicesW =
+        demoChoices.length * cardSize + (demoChoices.length - 1) * 18;
     final choicesLeft = (sw - choicesW) / 2;
     final idx = demoChoices.indexOf(demoAnswer);
     final cardCx = choicesLeft + idx * (cardSize + 18) + cardSize / 2;
@@ -585,8 +596,11 @@ class _AlphabetTrainGameState extends State<AlphabetTrainGame>
           fit: StackFit.expand,
           children: [
             Positioned.fill(
-              child: Image.asset(_bgImage,
-                  fit: BoxFit.cover, alignment: Alignment.bottomCenter),
+              child: Image.asset(
+                _bgImage,
+                fit: BoxFit.cover,
+                alignment: Alignment.bottomCenter,
+              ),
             ),
             // Train: A ? C + engine
             Positioned(
