@@ -63,6 +63,7 @@ dependencies:
   flutter_svg: ^2.3.2
   video_player: ^2.9.0
   crypto: ^3.0.3
+  connectivity_plus: ^6.0.0
   
 
 dev_dependencies:
