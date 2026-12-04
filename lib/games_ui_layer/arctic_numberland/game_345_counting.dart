@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:StarSight/business_layer/app_audio_lifecycle_mixin.dart';
+import 'package:StarSight/games_ui_layer/arctic_numberland/game_counting_trees.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:math';
 import 'package:StarSight/business_layer/arctic_progress_service.dart';
@@ -16,7 +17,6 @@ import '../idle_hint_mixin.dart';
 import 'arctic_game_ui.dart';
 import 'doma_reaction.dart';
 import 'goodjob_doma_prompt.dart';
-import 'game_345_odd_one_out.dart';
 import 'package:StarSight/business_layer/game_tap_tracker.dart';
 import 'package:StarSight/games_ui_layer/ai_camera_mixin.dart';
 import 'package:StarSight/business_layer/arctic_database_service.dart';
@@ -43,9 +43,8 @@ class _Number345CountingObjectsScreenState
         AiCameraMixin<Number345CountingObjectsScreen>,
         AppAudioLifecycleMixin<Number345CountingObjectsScreen>,
         IdleHintMixin {
-
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final AudioPlayer _domaPlayer= AudioPlayer();
+  final AudioPlayer _domaPlayer = AudioPlayer();
 
   @override
   List<AudioPlayer> get lifecyclePlayers => [_audioPlayer, _domaPlayer];
@@ -58,12 +57,15 @@ class _Number345CountingObjectsScreenState
   static const List<int> _numbers = [3, 4, 5];
 
   static const String _bgImage = 'assets/images/backgrounds/bg_game_arctic.png';
-  static const String _characterImage = 'assets/images/characters/doma_the_penguin.png';
+  static const String _characterImage =
+      'assets/images/characters/doma_the_penguin.png';
 
-  static const String _audioIntro = 'assets/audio/arctic_numberland/level14/intro.wav';
+  static const String _audioIntro =
+      'assets/audio/arctic_numberland/level14/intro.wav';
 
   // ── How-to-play sample (fixed): 3 objects → tap "3" ────────────────────────
-  static const String _hintObjectAsset = 'assets/images/objects/arctic/snowball.png';
+  static const String _hintObjectAsset =
+      'assets/images/objects/arctic/snowball.png';
   static const List<int> _hintChoices = [5, 3, 4];
 
   final GameTapTracker _tapTracker = GameTapTracker();
@@ -267,7 +269,10 @@ class _Number345CountingObjectsScreenState
 
       _correctPulseCtrl.forward(from: 0);
       showDomaReaction(DomaState.correct);
-      await playVoiceRestartingOnFaceLoss(_audioPlayer, 'assets/audio/arctic_numberland/$_correctCount.wav');
+      await playVoiceRestartingOnFaceLoss(
+        _audioPlayer,
+        'assets/audio/arctic_numberland/$_correctCount.wav',
+      );
 
       await Future.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
@@ -287,8 +292,8 @@ class _Number345CountingObjectsScreenState
         await ArcticProgressService.instance
             .markLevelComplete(widget.level)
             .catchError((e) {
-          debugPrint("Database Error marking level complete: $e");
-        });
+              debugPrint("Database Error marking level complete: $e");
+            });
         cancelIdleTimer();
         setState(() => _showWinDialog = true);
       } else {
@@ -381,11 +386,11 @@ class _Number345CountingObjectsScreenState
 
     final contentWithOverlay = reactiveNeedsLightingPrompt
         ? Stack(
-      children: [
-        Positioned.fill(child: gameContent),
-        Positioned.fill(child: reactiveLightingCard()),
-      ],
-    )
+            children: [
+              Positioned.fill(child: gameContent),
+              Positioned.fill(child: reactiveLightingCard()),
+            ],
+          )
         : gameContent;
 
     final loadingSlot = (_loadingScreenElapsed && gateNeedsLightingPrompt)
@@ -404,11 +409,11 @@ class _Number345CountingObjectsScreenState
           loadingScreen: loadingSlot,
           gameBuilder: () => gateNeedsLightingPrompt
               ? Stack(
-            children: [
-              Positioned.fill(child: gameContent),
-              Positioned.fill(child: gateLightingCard()),
-            ],
-          )
+                  children: [
+                    Positioned.fill(child: gameContent),
+                    Positioned.fill(child: gateLightingCard()),
+                  ],
+                )
               : contentWithOverlay,
         ),
       ),
@@ -465,7 +470,7 @@ class _Number345CountingObjectsScreenState
                 mainAxisSize: MainAxisSize.min,
                 children: List.generate(
                   3,
-                      (_) => Padding(
+                  (_) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Image.asset(
                       _hintObjectAsset,
@@ -565,7 +570,7 @@ class _Number345CountingObjectsScreenState
                         _characterImage,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) =>
-                        const Text('🐧', style: TextStyle(fontSize: 60)),
+                            const Text('🐧', style: TextStyle(fontSize: 60)),
                       ),
                     ),
                   ),
@@ -585,8 +590,9 @@ class _Number345CountingObjectsScreenState
                               final angle =
                                   _numberDance.value * ((i % 2 == 0) ? 1 : -1);
                               return Padding(
-                                padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
                                 child: Transform.rotate(
                                   angle: angle,
                                   child: _buildIntroNumberCard(i),
@@ -610,52 +616,52 @@ class _Number345CountingObjectsScreenState
   // ── Game Content ───────────────────────────────────────────────────────────
   Widget _buildGameContent() {
     return Column(
-        children: [
-          // ── HEADER ──────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
+      children: [
+        // ── HEADER ──────────────────────────────
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ArcticXButton(),
+              ArcticLevelBadge(level: widget.level),
+            ],
+          ),
+        ),
+
+        // ── MAIN ROW ────────────────────────────
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(40, 0, 40, 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ArcticXButton(),
-                ArcticLevelBadge(level: widget.level),
+                Expanded(
+                  flex: 6,
+                  child: ScaleTransition(
+                    scale: _objectsEnter,
+                    child: _buildObjectsBox(),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: ScaleTransition(
+                    scale: _choicesEnter,
+                    child: _buildChoicesGrid(),
+                  ),
+                ),
               ],
             ),
           ),
+        ),
 
-          // ── MAIN ROW ────────────────────────────
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 0, 40, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 6,
-                    child: ScaleTransition(
-                      scale: _objectsEnter,
-                      child: _buildObjectsBox(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 3,
-                    child: ScaleTransition(
-                      scale: _choicesEnter,
-                      child: _buildChoicesGrid(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── PROGRESS DOTS ───────────────────────
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _buildProgressDots(),
-          ),
-        ],
+        // ── PROGRESS DOTS ───────────────────────
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _buildProgressDots(),
+        ),
+      ],
     );
   }
 
@@ -717,10 +723,8 @@ class _Number345CountingObjectsScreenState
                 width: objSize,
                 height: objSize,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Text(
-                  '❄️',
-                  style: TextStyle(fontSize: objSize * 0.6),
-                ),
+                errorBuilder: (_, __, ___) =>
+                    Text('❄️', style: TextStyle(fontSize: objSize * 0.6)),
               );
             }),
           ),
@@ -738,7 +742,10 @@ class _Number345CountingObjectsScreenState
         // 2 columns x 2 rows must fit in BOTH width and height
         final byWidth = (constraints.maxWidth - gap) / 2;
         final byHeight = ((constraints.maxHeight - gap) / 2) * ratio;
-        final cardW = max(0.0, min(byWidth, byHeight)).clamp(0.0, 200.0).toDouble();
+        final cardW = max(
+          0.0,
+          min(byWidth, byHeight),
+        ).clamp(0.0, 200.0).toDouble();
         final cardH = cardW / ratio;
 
         return Center(
@@ -771,8 +778,7 @@ class _Number345CountingObjectsScreenState
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                            _choiceColor(index).withValues(alpha: 0.35),
+                            color: _choiceColor(index).withValues(alpha: 0.35),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -889,7 +895,7 @@ class _Number345CountingObjectsScreenState
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => Number345OddOneOutScreen(level: widget.level + 1),
+            builder: (_) => CountingTreesScreen(level: widget.level + 1),
           ),
         );
       },

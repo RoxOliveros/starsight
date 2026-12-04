@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:StarSight/business_layer/app_audio_lifecycle_mixin.dart';
+import 'package:StarSight/games_ui_layer/arctic_numberland/game_igloo_peekaboo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +17,6 @@ import '../how_to_play_overlay.dart';
 import '../idle_hint_mixin.dart';
 import 'arctic_game_ui.dart';
 import 'doma_reaction.dart';
-import 'game_building_igloo.dart';
 import 'goodjob_doma_prompt.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:StarSight/business_layer/game_tap_tracker.dart';
@@ -83,9 +83,8 @@ class _ShootingStarCountingGameState extends State<ShootingStarCountingGame>
         AiCameraMixin<ShootingStarCountingGame>,
         AppAudioLifecycleMixin<ShootingStarCountingGame>,
         IdleHintMixin {
-
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final AudioPlayer _domaPlayer= AudioPlayer();
+  final AudioPlayer _domaPlayer = AudioPlayer();
 
   @override
   List<AudioPlayer> get lifecyclePlayers => [_audioPlayer, _domaPlayer];
@@ -94,13 +93,17 @@ class _ShootingStarCountingGameState extends State<ShootingStarCountingGame>
   AudioPlayer get domaPlayer => _domaPlayer;
 
   // ── Asset paths ──────────────────────────────────────────────────────────
-  static const String _bgImage = 'assets/images/backgrounds/bg_game_arctic_night_sky.png';
-  static const String _characterImage = 'assets/images/characters/doma_the_penguin.png';
-  static const String _shootingStarAsset = 'assets/images/objects/arctic/shooting_star.png';
+  static const String _bgImage =
+      'assets/images/backgrounds/bg_game_arctic_night_sky.png';
+  static const String _characterImage =
+      'assets/images/characters/doma_the_penguin.png';
+  static const String _shootingStarAsset =
+      'assets/images/objects/arctic/shooting_star.png';
 
   static const String _audioBase = 'assets/audio/arctic_numberland';
   static const String _audioIntro = '$_audioBase/shooting_star_intro.wav';
-  static const String _audioInstruction = '$_audioBase/shooting_star_instruction.wav';
+  static const String _audioInstruction =
+      '$_audioBase/shooting_star_instruction.wav';
   static const String _audioAskCount = '$_audioBase/shooting_star_ask.wav';
   static const String _audioWin = '$_audioBase/shooting_star_win.wav';
 
@@ -483,7 +486,10 @@ class _ShootingStarCountingGameState extends State<ShootingStarCountingGame>
     final root = context.findRenderObject() as RenderBox?;
     if (box == null || root == null || !box.hasSize) return Alignment.center;
 
-    final center = box.localToGlobal(box.size.center(Offset.zero), ancestor: root);
+    final center = box.localToGlobal(
+      box.size.center(Offset.zero),
+      ancestor: root,
+    );
     return Alignment(
       center.dx / root.size.width * 2 - 1,
       center.dy / root.size.height * 2 - 1,
@@ -700,14 +706,14 @@ class _ShootingStarCountingGameState extends State<ShootingStarCountingGame>
                 child: preview
                     ? const SizedBox.shrink()
                     : Text(
-                  '$value',
-                  style: TextStyle(
-                    fontFamily: ArcticAppTextStyles.fredoka,
-                    fontSize: buttonSize * 0.42,
-                    fontWeight: FontWeight.bold,
-                    color: ArcticColorTheme.slateblue,
-                  ),
-                ),
+                        '$value',
+                        style: TextStyle(
+                          fontFamily: ArcticAppTextStyles.fredoka,
+                          fontSize: buttonSize * 0.42,
+                          fontWeight: FontWeight.bold,
+                          color: ArcticColorTheme.slateblue,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -773,7 +779,7 @@ class _ShootingStarCountingGameState extends State<ShootingStarCountingGame>
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => BuildIglooScreen(level: widget.level + 1),
+            builder: (_) => IglooPeekabooGame(level: widget.level + 1),
           ),
         );
       },

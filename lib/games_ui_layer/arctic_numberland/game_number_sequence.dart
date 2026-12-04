@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:StarSight/business_layer/app_audio_lifecycle_mixin.dart';
 import 'package:StarSight/business_layer/arctic_progress_service.dart';
+import 'package:StarSight/games_ui_layer/arctic_numberland/arctic_flow.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:StarSight/business_layer/orientation_service.dart';
@@ -13,7 +14,6 @@ import '../how_to_play_overlay.dart';
 import '../idle_hint_mixin.dart';
 import 'arctic_game_ui.dart';
 import 'doma_reaction.dart';
-import 'game_arctic_festival.dart';
 import 'goodjob_doma_prompt.dart';
 
 // --- ADDED IMPORTS FOR AI & TRACKING ---
@@ -40,9 +40,8 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
         AiCameraMixin<Number012345SequenceScreen>,
         AppAudioLifecycleMixin<Number012345SequenceScreen>,
         IdleHintMixin {
-
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final AudioPlayer _domaPlayer= AudioPlayer();
+  final AudioPlayer _domaPlayer = AudioPlayer();
 
   @override
   List<AudioPlayer> get lifecyclePlayers => [_audioPlayer, _domaPlayer];
@@ -55,9 +54,11 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
   static const List<int> _allNumbers = [0, 1, 2, 3, 4, 5];
 
   static const String _bgImage = 'assets/images/backgrounds/bg_game_arctic.png';
-  static const String _characterImage = 'assets/images/characters/doma_the_penguin.png';
+  static const String _characterImage =
+      'assets/images/characters/doma_the_penguin.png';
 
-  static const String _audioIntro = 'assets/audio/arctic_numberland/level17/intro.wav';
+  static const String _audioIntro =
+      'assets/audio/arctic_numberland/level17/intro.wav';
 
   final GameTapTracker _tapTracker = GameTapTracker();
   final GlobalKey _hintTileKey = GlobalKey();
@@ -82,7 +83,10 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
     final root = context.findRenderObject() as RenderBox?;
     if (box == null || root == null || !box.hasSize) return null;
 
-    final center = box.localToGlobal(box.size.center(Offset.zero), ancestor: root);
+    final center = box.localToGlobal(
+      box.size.center(Offset.zero),
+      ancestor: root,
+    );
     return Alignment(
       center.dx / root.size.width * 2 - 1,
       center.dy / root.size.height * 2 - 1,
@@ -266,7 +270,7 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
 
     if (number == correctNumber) {
       // CORRECT
-      _tapTracker.recordCorrectTap(); 
+      _tapTracker.recordCorrectTap();
 
       setState(() {
         _slots[slotIndex] = number;
@@ -590,13 +594,18 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
             const SizedBox(height: 40),
 
             // ── SLOTS ROW ──────────────────────────
-            ScaleTransition(scale: _tilesEnter, child: _buildSlotsRow(w, h, preview)),
+            ScaleTransition(
+              scale: _tilesEnter,
+              child: _buildSlotsRow(w, h, preview),
+            ),
 
             const SizedBox(height: 10),
 
             // ── TILES TRAY ─────────────────────────
             Expanded(
-              child: Stack(children: [Center(child: _buildTilesTray(w, h, preview))]),
+              child: Stack(
+                children: [Center(child: _buildTilesTray(w, h, preview))],
+              ),
             ),
 
             // ── PROGRESS DOTS ──────────────────────
@@ -752,11 +761,11 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
   }
 
   Widget _buildDraggableTile(
-      int number,
-      double size, {
-        bool isHint = false,
-        bool preview = false,
-      }) {
+    int number,
+    double size, {
+    bool isHint = false,
+    bool preview = false,
+  }) {
     if (preview) return _buildTileWidget(number, size, preview: true);
 
     return Draggable<int>(
@@ -777,11 +786,11 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
   }
 
   Widget _buildTileWidget(
-      int number,
-      double size, {
-        bool isDragging = false,
-        bool preview = false,
-      }) {
+    int number,
+    double size, {
+    bool isDragging = false,
+    bool preview = false,
+  }) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       width: isDragging ? size * 1.1 : size,
@@ -805,23 +814,23 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
       child: preview
           ? const SizedBox.shrink()
           : Padding(
-        padding: EdgeInsets.all(size * 0.10),
-        child: Image.asset(
-          'assets/fonts/game_numbers/$number.png',
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Center(
-            child: Text(
-              '$number',
-              style: TextStyle(
-                fontFamily: ArcticAppTextStyles.fredoka,
-                fontSize: size * 0.45,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+              padding: EdgeInsets.all(size * 0.10),
+              child: Image.asset(
+                'assets/fonts/game_numbers/$number.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Center(
+                  child: Text(
+                    '$number',
+                    style: TextStyle(
+                      fontFamily: ArcticAppTextStyles.fredoka,
+                      fontSize: size * 0.45,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -856,12 +865,15 @@ class _Number012345SequenceScreenState extends State<Number012345SequenceScreen>
       characterImage: _characterImage,
       closeButtonColor: ArcticColorTheme.slateblue,
       onNext: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ArcticFestivalFinaleGame(level: widget.level + 1),
-          ),
-        );
+        final next = ArcticFlow.screenAfterLevel(widget.level);
+        if (next != null) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => next),
+          );
+        } else {
+          Navigator.pop(context);
+        }
       },
       onRestart: () {
         Navigator.pop(context, Number012345SequenceScreen(level: widget.level));
