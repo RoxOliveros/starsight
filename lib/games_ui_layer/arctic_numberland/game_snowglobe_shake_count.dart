@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:StarSight/business_layer/app_audio_lifecycle_mixin.dart';
+import 'package:StarSight/games_ui_layer/arctic_numberland/game_decorate_snowy_tree.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -13,7 +14,6 @@ import '../../ui_layer/loading_screen.dart';
 import '../games_audio_helper.dart';
 import '../how_to_play_overlay.dart';
 import '../idle_hint_mixin.dart';
-import 'game_addition_rescue_bridge.dart';
 import 'arctic_game_ui.dart';
 import 'doma_reaction.dart';
 import 'goodjob_doma_prompt.dart';
@@ -51,9 +51,8 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
         AiCameraMixin<SnowglobeShakeGame>,
         AppAudioLifecycleMixin<SnowglobeShakeGame>,
         IdleHintMixin {
-
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final AudioPlayer _domaPlayer= AudioPlayer();
+  final AudioPlayer _domaPlayer = AudioPlayer();
 
   @override
   List<AudioPlayer> get lifecyclePlayers => [_audioPlayer, _domaPlayer];
@@ -63,14 +62,18 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
 
   // ── Asset paths ──────────────────────────────────────────────────────────
   static const String _bgImage = 'assets/images/backgrounds/bg_game_arctic.png';
-  static const String _characterImage = 'assets/images/characters/doma_the_penguin.png';
-  static const String _snowglobeEmptyAsset = 'assets/images/objects/arctic/empty_snowglobe.png';
-  static const String _snowballAsset = 'assets/images/objects/arctic/snowball.png';
+  static const String _characterImage =
+      'assets/images/characters/doma_the_penguin.png';
+  static const String _snowglobeEmptyAsset =
+      'assets/images/objects/arctic/empty_snowglobe.png';
+  static const String _snowballAsset =
+      'assets/images/objects/arctic/snowball.png';
   static const String _tagAsset = 'assets/images/objects/arctic/tag.png';
 
   static const String _audioBase = 'assets/audio/arctic_numberland';
   static const String _audioIntro = '$_audioBase/snowglobe_shake_intro.wav';
-  static const String _audioInstruction = '$_audioBase/snowglobe_shake_instuction.wav';
+  static const String _audioInstruction =
+      '$_audioBase/snowglobe_shake_instuction.wav';
 
   static const List<Alignment> _ballPositions = [
     Alignment(-0.28, -0.55),
@@ -324,7 +327,10 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
     HapticFeedback.mediumImpact();
     setState(() => _attachedTag = tag);
     showDomaReaction(DomaState.correct);
-    await playVoiceRestartingOnFaceLoss(_audioPlayer, '$_audioBase/${_rounds[_currentRound].targetNumber}.wav');
+    await playVoiceRestartingOnFaceLoss(
+      _audioPlayer,
+      '$_audioBase/${_rounds[_currentRound].targetNumber}.wav',
+    );
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     await _advanceRound();
@@ -381,7 +387,11 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
 
         if (!_introPlaying) buildDoma(context),
         if (_showWinDialog) Positioned.fill(child: _buildGoodJobOverlay()),
-        if (showHowToPlay && !_introPlaying && !_showWinDialog && _inputEnabled && !_resolving)
+        if (showHowToPlay &&
+            !_introPlaying &&
+            !_showWinDialog &&
+            _inputEnabled &&
+            !_resolving)
           Positioned.fill(
             child: Builder(
               builder: (context) {
@@ -445,9 +455,7 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
     final t = sz.height * 0.25;
     return Stack(
       children: [
-        Positioned.fill(
-          child: Image.asset(_bgImage, fit: BoxFit.cover),
-        ),
+        Positioned.fill(child: Image.asset(_bgImage, fit: BoxFit.cover)),
         Center(
           child: Image.asset(
             _snowglobeEmptyAsset,
@@ -462,7 +470,12 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
             top: 0,
             bottom: 0,
             child: Center(
-              child: Image.asset(_tagAsset, width: t, height: t, fit: BoxFit.fill),
+              child: Image.asset(
+                _tagAsset,
+                width: t,
+                height: t,
+                fit: BoxFit.fill,
+              ),
             ),
           ),
       ],
@@ -784,7 +797,7 @@ class _SnowglobeShakeGameState extends State<SnowglobeShakeGame>
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => AdditionRescueBridgeGame(level: widget.level + 1),
+            builder: (_) => DecorateSnowyTreeGame(level: widget.level + 1),
           ),
         );
       },
