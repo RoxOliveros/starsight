@@ -1,3 +1,4 @@
+import 'package:StarSight/business_layer/engagement_attention_visuals.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -70,9 +71,6 @@ extension InsightTrendX on InsightTrend {
   }
 }
 
-/// One construct's result for a subject: trend + the plain-language
-/// sentence a teacher/parent actually reads. `lowConfidence` should be set
-/// when tracker data was incomplete for the session(s) behind this insight.
 class ConstructInsight {
   final LearningConstruct construct;
   final InsightTrend trend;
@@ -92,11 +90,10 @@ class SubjectAnalysis {
   final String name;
   final IconData icon;
   final Color color;
-  final String characterAsset; // e.g. assets/images/characters/cat.png
-  final String tagline; // short, friendly one-liner under the subject name
+  final String characterAsset;
+  final String tagline;
   final List<ConstructInsight> insights;
   final DateTime lastUpdated;
-
   final int sessionsPlayed;
 
   const SubjectAnalysis({
@@ -112,10 +109,6 @@ class SubjectAnalysis {
   });
 }
 
-/// One "What's typical at this age?" entry. Stored in Firestore at
-/// `app_config/age_milestones` as `notes: [{minAge, maxAge, text}, ...]`.
-/// `minAge` is inclusive, `maxAge` is exclusive; either may be omitted for
-/// an open-ended range. The first entry that matches the child's age wins.
 class AgeNote {
   final double? minAge;
   final double? maxAge;
@@ -140,9 +133,19 @@ class AgeNote {
   }
 }
 
+const int _kTownTotalLevels = 20;
+const int _kMaxStoredCycles = 2;
+
+final Map<String, int> _kCategoryTotalLevels = {
+  'alphabet_forest': ForestProgressService.totalLevels,
+  'lumi_town': _kTownTotalLevels,
+  'arctic_numberland': ArcticProgressService.totalLevels,
+  'discovery_lagoon': LagoonProgressService.totalLevels,
+  'puzzle_glade': PuzzleProgressService.totalLevels,
+};
+
 class AnalysisReportsScreen extends StatefulWidget {
   final ChildProfile? child;
-
   final String? childNickname;
   final bool isFromParentsArea;
 
@@ -164,17 +167,14 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
 
   ChildProfile? _resolvedChild;
 
-  // Real birthday / gender read from the child's Firestore document.
   String? _birthdayText;
   String? _genderText;
   DateTime? _birthdayDate;
   EditChildResult _result = EditChildResult.none;
   String? _childId;
-  int _loadCount = 0; // bumps on every successful _load(), reloads the summary
+  int _loadCount = 0;
   OverallSummaryStatus _summaryStatus = OverallSummaryStatus.generating;
 
-  // "What's typical at this age?" entries. Starts with the built-in
-  // defaults and is replaced by the Firestore copy once it loads.
   List<AgeNote> _ageNotes = _defaultAgeNotes;
 
   @override
@@ -210,9 +210,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
         return;
       }
 
-      // ALWAYS re-read the child from Firestore. Before, a child passed in
-      // through `widget.child` was used as-is, so after editing, the old
-      // name / age / avatar kept showing no matter how often _load() ran.
       final rawChildren = await DatabaseService().getChildren();
       if (rawChildren.isEmpty) {
         if (!mounted) return;
@@ -223,8 +220,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
         return;
       }
 
-      // Resolve the stable Firestore document ID.
-      // Once we know the ID, always use it instead of the nickname.
       final wantedId =
           _childId ??
           widget.child?.id ??
@@ -239,10 +234,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
 
       if (matches.isNotEmpty) {
         childData = matches.first;
-
-        // IMPORTANT:
-        // Remember the Firestore document ID so that if the nickname
-        // changes later, we can still find the same child.
         _childId = childData['id'] as String;
       } else if (wantedId == null) {
         childData = rawChildren.first;
@@ -253,8 +244,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
       if (childData != null) {
         child = ChildProfile.fromMap(childData['id'] as String, childData);
       } else {
-        // Not found in Firestore: fall back to the child we were given,
-        // otherwise say so instead of showing someone else's data.
         child = widget.child;
       }
 
@@ -267,9 +256,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
         return;
       }
 
-      // Mock latency + mock data — replace with your real analysis call.
-      // TODO: once wired up, fetch with
-      // AnalysisService().getSubjectAnalyses(childId: child.id)
       await Future.delayed(const Duration(milliseconds: 400));
       final completed = await _loadCompletedGames(child.id);
       final subjects = _mockAnalysesFor(child.id, completed);
@@ -313,7 +299,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     if (!mounted) return;
 
     if (result == EditChildResult.deleted) {
-      // This child no longer exists, so leave the screen.
       _result = EditChildResult.deleted;
       _handleBack();
       return;
@@ -346,7 +331,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Icon badge
               Center(
                 child: Container(
                   width: 64,
@@ -363,8 +347,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-
-              // Title
               const Text(
                 'Profile updated!',
                 textAlign: TextAlign.center,
@@ -376,8 +358,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-
-              // Message
               const Text(
                 "Your child's changes have been saved.",
                 textAlign: TextAlign.center,
@@ -390,8 +370,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Button
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -481,7 +459,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
       );
     }
 
-    // The Firestore document id (never changes, even if the nickname does).
     final summaryChildId = _resolvedChild?.id ?? _childId ?? widget.child?.id;
 
     return SingleChildScrollView(
@@ -493,9 +470,9 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
           Center(child: _buildRainbowTitle("CHILD'S PROFILE")),
           const SizedBox(height: 24),
           _buildProfileHeader(),
-          const SizedBox(height: 20), // Increased spacing
+          const SizedBox(height: 20),
           _buildStatsRow(),
-          const SizedBox(height: 45), // Increased spacing
+          const SizedBox(height: 45),
           _buildReadyBanner(summaryChildId),
           const SizedBox(height: 16),
           _buildSelectSubjectHint(),
@@ -581,8 +558,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
-
-  // ── Profile header (child avatar, name, details, typical-at-age) ─────
 
   String _childBirthdayText(ChildProfile? child) => _birthdayText ?? '—';
 
@@ -677,7 +652,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
                 ),
               ),
               const SizedBox(width: 5),
-              // Edit button
               GestureDetector(
                 onTap: _openEditChild,
                 child: const Padding(
@@ -692,17 +666,12 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
             ],
           ),
           const SizedBox(height: 13),
-
-          // Details
           _buildProfileInfoRow('AGE:', age?.label ?? 'Age not set'),
           _buildProfileInfoRow('BIRTHDAY:', _childBirthdayText(child)),
           _buildProfileInfoRow('GENDER:', _childGenderText(child)),
-
           const SizedBox(height: 16),
           Container(height: 1, color: ColorTheme.orange),
           const SizedBox(height: 16),
-
-          // What's typical at this age
           const Text(
             "WHAT'S TYPICAL AT THIS AGE?",
             style: TextStyle(
@@ -730,16 +699,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
       ),
     );
   }
-
-  // ── "What's typical at this age?" ───────────────────────────────────
-  // Text lives in Firestore (`app_config/age_milestones`) so it can be
-  // updated without releasing a new app version. The built-in defaults
-  // below are used until it loads, offline, or if the document is missing
-  // or malformed.
-  //
-  // Content is based on the CDC "Learn the Signs. Act Early." milestones and
-  // the Raising Children Network 3–5 year guide (see the StarSight RRL).
-  // These are monitoring references, NOT diagnostic criteria.
 
   static const String _closing =
       ' Every child grows at their own pace, and this is a general guide, '
@@ -800,8 +759,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     ),
   ];
 
-  /// Reads the notes from Firestore. Any failure (offline, missing doc,
-  /// bad data) silently keeps the current list, so the screen never breaks.
   Future<void> _loadAgeNotes() async {
     try {
       final snap = await FirebaseFirestore.instance
@@ -820,12 +777,9 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
       if (parsed.isEmpty) return;
 
       _ageNotes = parsed;
-    } catch (_) {
-      // Keep whatever we already have (defaults or last loaded copy).
-    }
+    } catch (_) {}
   }
 
-  /// First entry whose age range contains [age] wins.
   String _ageExpectationNote(double age) {
     for (final note in _ageNotes) {
       if (note.matches(age)) return note.text;
@@ -889,7 +843,8 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     );
   }
 
-  // ── Stats row: games played (teal) + most played subject (orange) ────
+  int get _totalLevelsAllCategories =>
+      _kCategoryTotalLevels.values.fold<int>(0, (a, b) => a + b);
 
   Widget _buildStatsRow() {
     final totalGames = _subjects
@@ -1008,11 +963,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     );
   }
 
-  // ── Ready banner ────────────────────────────────────────────────────────
-  // Clapperboard + a progress title ("Generating Analysis Report..." ->
-  // "Analysis Report is Ready!"), with the full-width overall summary card
-  // underneath.
-
   static String _readyTitle(OverallSummaryStatus status) {
     switch (status) {
       case OverallSummaryStatus.generating:
@@ -1027,7 +977,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
   }
 
   Widget _buildReadyBanner(String? summaryChildId) {
-    // Without a child id there is no summary to wait for.
     final status = summaryChildId == null
         ? OverallSummaryStatus.ready
         : _summaryStatus;
@@ -1084,12 +1033,18 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
               setState(() => _summaryStatus = status);
             },
           ),
+          if (status == OverallSummaryStatus.ready) ...[
+            const SizedBox(height: 14),
+            _OverallVisualSectionCard(
+              key: ValueKey('overall-visual-$summaryChildId-$_loadCount'),
+              childId: summaryChildId,
+            ),
+          ],
         ],
       ],
     );
   }
 
-  // Shown under the overall summary card, above the subject list.
   Widget _buildSelectSubjectHint() {
     return Text(
       'Select a category below to see a more detailed analysis.',
@@ -1103,11 +1058,7 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
   }
 
   Widget _buildSubjectButtons(BuildContext context) {
-    const rowColors = [
-      Color(0xFFFCEFD1), // soft gold
-      Color(0xFFD9F1F5), // soft teal
-      Color(0xFFFBE1CB), // soft orange
-    ];
+    const rowColors = [Color(0xFFFCEFD1), Color(0xFFD9F1F5), Color(0xFFFBE1CB)];
 
     return ListView.separated(
       shrinkWrap: true,
@@ -1135,7 +1086,7 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
                 builder: (_) => CategoryReportScreen(
                   categoryId: subject.id,
                   categoryName: subject.name,
-                  childId: currentChildId, // NEW
+                  childId: currentChildId,
                   childName: currentChildName,
                 ),
               ),
@@ -1223,26 +1174,6 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
     }
   }
 
-  // ---- Mock data -----------------------------------------------------
-
-  // ── Real "games completed" data ─────────────────────────────────────
-
-  static const int _townTotalLevels = 20;
-
-  /// Total levels per category — the ceiling for "games completed".
-  static final Map<String, int> _categoryTotalLevels = {
-    'alphabet_forest': ForestProgressService.totalLevels,
-    'lumi_town': _townTotalLevels,
-    'arctic_numberland': ArcticProgressService.totalLevels,
-    'discovery_lagoon': LagoonProgressService.totalLevels,
-    'puzzle_glade': PuzzleProgressService.totalLevels,
-  };
-
-  static int get _totalLevelsAllCategories =>
-      _categoryTotalLevels.values.fold<int>(0, (a, b) => a + b);
-
-  static const int _maxStoredCycles = 2;
-
   Future<Map<String, int>> _loadCompletedGames(String childId) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return {};
@@ -1256,10 +1187,10 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
 
     final result = <String, int>{};
     await Future.wait(
-      _categoryTotalLevels.entries.map((entry) async {
+      _kCategoryTotalLevels.entries.map((entry) async {
         try {
           final snaps = await Future.wait(
-            List.generate(_maxStoredCycles, (i) => i + 1).map(
+            List.generate(_kMaxStoredCycles, (i) => i + 1).map(
               (slot) => progressRef
                   .doc(entry.key)
                   .collection('cycles')
@@ -1286,7 +1217,7 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
           }
           result[entry.key] = gameIds.length.clamp(0, entry.value).toInt();
         } catch (_) {
-          result[entry.key] = 0; // one bad category shouldn't break the page
+          result[entry.key] = 0;
         }
       }),
     );
@@ -1385,4 +1316,137 @@ class _AnalysisReportsScreenState extends State<AnalysisReportsScreen> {
         return 'Showing gradual improvement, with performance still varying session to session.';
     }
   }
+}
+
+class _OverallVisualSectionCard extends StatefulWidget {
+  final String childId;
+  const _OverallVisualSectionCard({super.key, required this.childId});
+
+  @override
+  State<_OverallVisualSectionCard> createState() =>
+      _OverallVisualSectionCardState();
+}
+
+class _OverallVisualSectionCardState extends State<_OverallVisualSectionCard> {
+  late final Future<SessionVisualMetrics> _metricsFuture =
+      _loadOverallVisualMetrics(widget.childId);
+
+  static Future<SessionVisualMetrics> _loadOverallVisualMetrics(
+    String childId,
+  ) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      return SessionVisualMetrics.fromSamples(const []);
+    }
+
+    final progressRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('children')
+        .doc(childId)
+        .collection('category_progress');
+
+    final categoryIds = _kCategoryTotalLevels.keys.toList();
+    final List<AttentionSample> samples = [];
+    var segment = 0; // one number per game, shared across all areas
+
+    await Future.wait(
+      categoryIds.map((catId) async {
+        try {
+          final gameSnaps = await Future.wait(
+            List.generate(_kMaxStoredCycles, (i) => i + 1).map(
+              (slot) => progressRef
+                  .doc(catId)
+                  .collection('cycles')
+                  .doc('cycle_$slot')
+                  .collection('games_played')
+                  .get(),
+            ),
+          );
+
+          for (final snap in gameSnaps) {
+            for (final doc in snap.docs) {
+              final rawEmotions =
+                  doc.data()['emotions'] as List<dynamic>? ?? [];
+              final gameSegment = segment++;
+              for (final entry in rawEmotions) {
+                samples.add(_attentionSampleFrom(entry, gameSegment));
+              }
+            }
+          }
+        } catch (_) {}
+      }),
+    );
+
+    return SessionVisualMetrics.fromSamples(samples);
+  }
+
+  Widget _emptyCameraEngagementSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.bolt_rounded, color: ColorTheme.orange, size: 22),
+            SizedBox(width: 10),
+            Text(
+              'ENGAGEMENT',
+              style: TextStyle(
+                fontFamily: AppTextStyles.fredoka,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: ColorTheme.orange,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'No camera readings were recorded during this session.',
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 12,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            color: ColorTheme.mutedGrey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<SessionVisualMetrics>(
+      future: _metricsFuture,
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const SizedBox.shrink();
+        }
+        return EngagementAndAttentionVisualSection(
+          metrics: snap.data!,
+          emptyEngagementBuilder: _emptyCameraEngagementSection,
+        );
+      },
+    );
+  }
+}
+
+/// Builds one graph reading from a saved `emotions` entry. [segment] is the
+/// index of the game it came from.
+AttentionSample _attentionSampleFrom(dynamic entry, int segment) {
+  if (entry is Map) {
+    final rawTs = entry['timestamp'];
+    return AttentionSample(
+      timestamp: rawTs is DateTime
+          ? rawTs
+          : rawTs is Timestamp
+          ? rawTs.toDate()
+          : DateTime.tryParse('${rawTs ?? ''}'),
+      state: '${entry['state'] ?? entry['label'] ?? ''}',
+      segment: segment,
+    );
+  }
+  return AttentionSample(state: '$entry', segment: segment);
 }
