@@ -926,7 +926,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'WHAT WE FOUND',
+                                  'SYSTEM OBSERVATIONS',
                                   style: TextStyle(
                                     fontFamily: AppTextStyles.fredoka,
                                     fontSize: 14,
@@ -1051,7 +1051,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       child: Row(
         children: [
           const Text(
-            ' WHAT WE OBSERVED',
+            'SYSTEM OBSERVATIONS',
             style: TextStyle(
               fontFamily: AppTextStyles.fredoka,
               fontSize: 18,
