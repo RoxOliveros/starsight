@@ -120,6 +120,29 @@ class CategorySummaryService {
 - Eyes looked tired or closed: ${pct('tiredEyes')}%$returnLines''';
   }
 
+  /// Share (0.0-1.0) of the camera readings in each bucket, used only for
+  /// bar lengths on the report screens (never shown as numbers). Keys:
+  /// onScreen, lookingAway, headTurned, movedBack, tiredEyes. Empty map when
+  /// there are no readings.
+  static Map<String, double> attentionShares(List<String> states) {
+    final readings = states.map(_bucketFor).where((b) => b != 'other').toList();
+    if (readings.isEmpty) return {};
+    final counts = <String, int>{};
+    for (final b in readings) {
+      counts[b] = (counts[b] ?? 0) + 1;
+    }
+    return {
+      for (final k in [
+        'onScreen',
+        'lookingAway',
+        'headTurned',
+        'movedBack',
+        'tiredEyes',
+      ])
+        k: (counts[k] ?? 0) / readings.length,
+    };
+  }
+
   /// A drift is a stretch of at least this many looking-away readings in a
   /// row (about 6 seconds at one reading every 3 seconds). A single away
   /// reading is just a quick glance and is not counted.
@@ -199,7 +222,18 @@ class CategorySummaryService {
       apiKey: apiKey,
       generationConfig: GenerationConfig(responseMimeType: 'application/json'),
     );
-
+    final shares = attentionShares(attentionStates);
+    final hasCamera = shares.isNotEmpty;
+    final onScreenShare = shares['onScreen'] ?? 0.0;
+    final onScreenPhrase = !hasCamera
+        ? 'no camera readings were recorded'
+        : onScreenShare < 0.25
+        ? 'a small portion of the time (well under half)'
+        : onScreenShare < 0.5
+        ? 'less than half of the time'
+        : onScreenShare < 0.7
+        ? 'a little over half of the time'
+        : 'most of the time';
     String prompt =
         '''
 You are an expert early childhood educator writing a progress report for a parent regarding their child, $childName, who is playing "$categoryName".
@@ -213,6 +247,13 @@ Raw Session Data:
 
 IMPORTANT — this report is written by students, not licensed professionals.
 It must stay strictly observational:
+- Camera on-screen share summary: $onScreenPhrase. Your written text MUST
+  agree with this share and with the visual Engagement & Attention charts.
+- If the child was on screen less than half the time (or had many look-away
+  episodes), NEVER say they spent "most of the time" looking toward the
+  screen, NEVER say they had "steady focus" or a "consistent pattern of
+  focus", and state plainly that they spent more time away from/looking away
+  from the screen than oriented toward it.
 - Do NOT give the parent any suggestions, recommendations, tips, or things
   to try. Only describe what was observed and what that pattern generally
   indicates.

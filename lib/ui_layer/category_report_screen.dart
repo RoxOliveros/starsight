@@ -1,3 +1,4 @@
+import 'package:StarSight/business_layer/engagement_attention_visuals.dart';
 import 'package:StarSight/business_layer/town_progress_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -32,6 +33,7 @@ class CategoryReportScreen extends StatefulWidget {
 class _CategoryReportScreenState extends State<CategoryReportScreen> {
   bool _isLoading = true;
   Map<String, dynamic>? _reportData;
+  SessionVisualMetrics? _visualMetrics;
   String? _error;
   bool _errorIsOffline = false;
   bool _errorCanRetry = false;
@@ -89,7 +91,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     } else if (lower.contains('puzzle glade')) {
       return 'assets/animations/characters/roxie_puzzle.webp';
     }
-    return 'assets/animations/characters/tofi_reading.webp'; // Fallback
+    return 'assets/animations/characters/tofi_reading.webp';
   }
 
   String _getSubjectDescription(String name) {
@@ -108,7 +110,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     return 'A fun learning area where children build new skills through interactive, age-appropriate activities.';
   }
 
-  /// Turns a raw cycle number into parent/teacher-friendly wording — "1st Play", "2nd Play", "3rd Play", "4th Play"
   String _playLabel(int n) {
     if (n % 100 >= 11 && n % 100 <= 13) {
       return '${n}th Play';
@@ -143,7 +144,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
-  //Dont show again disclaimer helpers (saved per account)
   String get _disclaimerPrefKey {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     return 'hide_category_disclaimer_$uid';
@@ -154,7 +154,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       final prefs = await SharedPreferences.getInstance();
       return !(prefs.getBool(_disclaimerPrefKey) ?? false);
     } catch (_) {
-      return true; // if storage fails, show it
+      return true;
     }
   }
 
@@ -165,7 +165,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     } catch (_) {}
   }
 
-  // 1. Fetch how many cycles exist, then load the newest one
   Future<void> _initReportData() async {
     try {
       String uid = FirebaseAuth.instance.currentUser!.uid;
@@ -173,19 +172,10 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           .collection('users')
           .doc(uid)
           .collection('children')
-          .doc(widget.childId) // was widget.childName
+          .doc(widget.childId)
           .collection('category_progress')
           .doc(widget.categoryId);
 
-      final trackerDoc = await categoryRef.get();
-
-      if (trackerDoc.exists &&
-          trackerDoc.data()!.containsKey('currentCycle')) {}
-
-      // Only cycle_1..cycle_[_maxStoredCycles] ever get written to (the
-      // database service rotates through them), so read exactly those
-      // slots instead of assuming a doc exists for every play up to
-      // _latestCycle.
       final slotDocs = await Future.wait(
         List.generate(_maxStoredCycles, (i) => i + 1).map(
           (slot) => categoryRef.collection('cycles').doc('cycle_$slot').get(),
@@ -197,8 +187,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       for (final doc in slotDocs) {
         if (!doc.exists) continue;
         final slot = int.parse(doc.id.replaceFirst('cycle_', ''));
-        // playthroughNumber is only present on docs written after this
-        // rotation change; fall back to the slot number for older data.
         final playthroughNumber =
             (doc.data()?['playthroughNumber'] as int?) ?? slot;
         slotToPlaythrough[slot] = playthroughNumber;
@@ -206,13 +194,10 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       }
 
       if (slotsWithData.isEmpty) {
-        // Nothing played yet — keep the old single-slot default so the
-        // rest of the screen still has something sane to point at.
         slotToPlaythrough[1] = 1;
         slotsWithData.add(1);
       }
 
-      // Most recent playthrough first.
       slotsWithData.sort(
         (a, b) =>
             (slotToPlaythrough[b] ?? b).compareTo(slotToPlaythrough[a] ?? a),
@@ -233,11 +218,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     }
   }
 
-  // 2. Load the data (with Smart Caching!)
-  /// The Firestore document ID is the child's *initial* nickname and never
-  /// changes, so the name used in the report (and cached with it) is read
-  /// from the child's current 'nickname' field. Returns null when it can't
-  /// be read right now (e.g. offline).
   Future<String?> _currentChildName() => tryGetChildDisplayName(widget.childId);
 
   Future<void> _loadSpecificCycle(int cycleToLoad) async {
@@ -248,7 +228,8 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       _errorIsOffline = false;
       _errorCanRetry = false;
       _cycleDateText = "";
-      _scrolled = false; // the report is rebuilt at the top
+      _visualMetrics = null;
+      _scrolled = false;
     });
 
     try {
@@ -258,7 +239,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           .collection('users')
           .doc(uid)
           .collection('children')
-          .doc(widget.childId) // was widget.childName
+          .doc(widget.childId)
           .collection('category_progress')
           .doc(widget.categoryId)
           .collection('cycles')
@@ -266,13 +247,11 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
 
       final cycleDoc = await cycleRef.get();
 
-      // A. Grab the Date
       if (cycleDoc.exists && cycleDoc.data()!.containsKey('lastUpdated')) {
         DateTime dt = (cycleDoc.data()!['lastUpdated'] as Timestamp).toDate();
         _cycleDateText = _formatDateTime(dt);
       }
 
-      // B. Grab the Games Played
       var snapshot = await cycleRef.collection('games_played').get();
 
       if (snapshot.docs.isEmpty) {
@@ -285,18 +264,15 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
         return;
       }
 
-      // Per-frame attention labels (the Firestore field is still named
-      // 'emotions' so previously saved sessions keep working).
       List<String> allAttentionStates = [];
-
+      final List<AttentionSample> samples = [];
       final List<List<String>> perGameStates = [];
       int totalMistakes = 0;
-      Set<String> distinctLevels = {}; // Changed from distinctGameIds
+      Set<String> distinctLevels = {};
 
       for (var doc in snapshot.docs) {
         final gameId = doc.data()['gameId'] as String? ?? doc.id;
 
-        // Group Alphabet Forest sub-games by their Map Level
         if (widget.categoryId == 'alphabet_forest' &&
             gameId.startsWith('letter_')) {
           final letter = gameId.split('_').last;
@@ -310,28 +286,36 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           distinctLevels.add(gameId);
         }
 
-        totalMistakes += (doc.data()['mistakes'] as num?)?.toInt() ?? 0;
-        var states = List<String>.from(doc.data()['emotions'] ?? []);
+        final gameMistakes = (doc.data()['mistakes'] as num?)?.toInt() ?? 0;
+        totalMistakes += gameMistakes;
+
+        final rawEmotions = doc.data()['emotions'] as List<dynamic>? ?? [];
+        // perGameStates.length is this game's index (added at the loop end).
+        for (final entry in rawEmotions) {
+          samples.add(_attentionSampleFrom(entry, perGameStates.length));
+        }
+
+        final states = rawEmotions
+            .map((e) => e is Map ? '${e['state'] ?? e['label'] ?? ''}' : '$e')
+            .toList();
         allAttentionStates.addAll(states);
         perGameStates.add(states);
       }
 
-      int totalAttempts = snapshot.docs.length;
-      List<String> playedGameIds = distinctLevels
-          .toList(); // Pass grouped levels to AI!
+      _visualMetrics = SessionVisualMetrics.fromSamples(samples);
 
-      // null = couldn't check the name (e.g. offline): trust the saved report
-      // instead of mistaking a failed lookup for a rename.
+      int totalAttempts = snapshot.docs.length;
+      List<String> playedGameIds = distinctLevels.toList();
+
       final checkedChildName = await _currentChildName();
       final reportChildName = checkedChildName ?? widget.childName;
 
-      // C. CACHE CHECK: Did we already generate a report for this exact number of games?
       if (cycleDoc.exists &&
           cycleDoc.data()!.containsKey('cachedReportCount')) {
         int cachedCount = cycleDoc.data()!['cachedReportCount'];
 
         if (cachedCount == totalAttempts &&
-            cycleDoc.data()!['cachedReportVersion'] == 6 &&
+            cycleDoc.data()!['cachedReportVersion'] == 7 &&
             (checkedChildName == null ||
                 cycleDoc.data()!['cachedReportChildName'] ==
                     checkedChildName) &&
@@ -343,7 +327,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
             );
             _isLoading = false;
           });
-          return; // Stop here. Don't call the AI again.
+          return;
         }
       }
 
@@ -352,7 +336,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
         case 'alphabet_forest':
           totalCategoryGames = ForestProgressService.totalLevels;
           break;
-        case 'lumi_town': // ADD THIS CASE
+        case 'lumi_town':
           totalCategoryGames = TownProgressService.totalLevels;
           break;
         case 'arctic_numberland':
@@ -365,8 +349,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           totalCategoryGames = PuzzleProgressService.totalLevels;
           break;
         default:
-          // Unknown category id - fall back to what was actually played
-          // rather than a guessed total.
           totalCategoryGames = playedGameIds.length;
       }
 
@@ -384,7 +366,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
             totalAttempts: totalAttempts,
           );
 
-      // E. SAVE TO CACHE: Save this new report so it stays consistent next time
       await cycleRef.set({
         'cachedReportCount': totalAttempts,
         'cachedReportVersion': 6,
@@ -415,8 +396,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     }
   }
 
-  /// Error state: a plain explanation (Wi-Fi vs. app/service) and, for real
-  /// failures, a button to try again. "No games played yet" is not retryable.
   Widget _buildErrorBody() {
     if (!_errorCanRetry) {
       return Center(
@@ -505,7 +484,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Icon badge
                 Center(
                   child: Container(
                     width: 64,
@@ -522,8 +500,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                // Title
                 const Text(
                   'Before you read the report',
                   textAlign: TextAlign.center,
@@ -535,8 +511,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-
-                // Intro
                 const Text(
                   'These insights come only from how your child plays '
                   'inside the app.',
@@ -550,8 +524,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Info box
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
@@ -635,8 +607,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-
-                // Don't show again
                 InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: () =>
@@ -676,8 +646,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-
-                // Button
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -711,114 +679,13 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       ),
     );
   }
-  // // --- DATA DISCLAIMER MODAL (kept, no longer triggered by the (i) icon) ---
-  // void _showDataDisclaimerDialog() {
-  //   showDialog(
-  //     context: context,
-  //     builder: (context) => Dialog(
-  //       backgroundColor: Colors.transparent,
-  //       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-  //       child: Container(
-  //         padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
-  //         decoration: BoxDecoration(
-  //           color: ColorTheme.cream,
-  //           borderRadius: BorderRadius.circular(24),
-  //           border: Border.all(color: Colors.grey.shade500, width: 2.5),
-  //           boxShadow: [
-  //             BoxShadow(
-  //               color: Colors.grey.withValues(alpha: 0.25),
-  //               blurRadius: 14,
-  //               offset: const Offset(0, 6),
-  //             ),
-  //           ],
-  //         ),
-  //         child: Column(
-  //           mainAxisSize: MainAxisSize.min,
-  //           children: [
-  //             Container(
-  //               width: 56,
-  //               height: 56,
-  //               decoration: BoxDecoration(
-  //                 color: Colors.grey.withValues(alpha: 0.15),
-  //                 shape: BoxShape.circle,
-  //               ),
-  //               child: Icon(
-  //                 Icons.privacy_tip_outlined,
-  //                 color: Colors.grey.shade600,
-  //                 size: 28,
-  //               ),
-  //             ),
-  //             const SizedBox(height: 12),
-  //             Text(
-  //               'Data Disclaimer',
-  //               textAlign: TextAlign.center,
-  //               style: TextStyle(
-  //                 fontFamily: AppTextStyles.fredoka,
-  //                 fontSize: 18,
-  //                 fontWeight: FontWeight.w800,
-  //                 color: Colors.grey.shade700,
-  //               ),
-  //             ),
-  //             const SizedBox(height: 14),
-  //             Container(
-  //               padding: const EdgeInsets.all(14),
-  //               decoration: BoxDecoration(
-  //                 color: Colors.white,
-  //                 borderRadius: BorderRadius.circular(16),
-  //               ),
-  //               child: Text(
-  //                 'All analytical reports, performance bands, and trend metrics displayed in this section are generated based solely on interactions, completion rates, and behavioral data collected during active in-app gameplay sessions. These insights serve as formative guidance and should not be used as formal educational diagnostic assessments.',
-  //                 textAlign: TextAlign.justify,
-  //                 style: TextStyle(
-  //                   fontFamily: 'Nunito',
-  //                   fontSize: 12.5,
-  //                   fontStyle: FontStyle.italic,
-  //                   fontWeight: FontWeight.w600,
-  //                   color: Colors.grey.shade600,
-  //                   height: 1.4,
-  //                 ),
-  //               ),
-  //             ),
-  //             const SizedBox(height: 18),
-  //             SizedBox(
-  //               width: double.infinity,
-  //               height: 40,
-  //               child: ElevatedButton(
-  //                 onPressed: () => Navigator.pop(context),
-  //                 style: ElevatedButton.styleFrom(
-  //                   backgroundColor: Colors.grey.shade500,
-  //                   elevation: 0,
-  //                   shape: RoundedRectangleBorder(
-  //                     borderRadius: BorderRadius.circular(20),
-  //                   ),
-  //                 ),
-  //                 child: const Text(
-  //                   'CLOSE',
-  //                   style: TextStyle(
-  //                     fontFamily: AppTextStyles.fredoka,
-  //                     fontSize: 13,
-  //                     fontWeight: FontWeight.w800,
-  //                     color: Colors.white,
-  //                     letterSpacing: 0.5,
-  //                   ),
-  //                 ),
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 
-  /// --- LEARN MORE DIALOG ---
   void _showLearnMoreDialog(
     String title,
     Map<String, dynamic> insightData,
     Color color,
     IconData icon,
   ) {
-    // Plain-language explanation of how each indicator is measured.
     String measurementExplanation = "";
     String quickMeaning = "";
 
@@ -860,7 +727,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Icon badge
               Container(
                 width: 56,
                 height: 56,
@@ -871,8 +737,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 child: Icon(icon, color: color, size: 28),
               ),
               const SizedBox(height: 12),
-
-              // Title
               Text(
                 title.toUpperCase(),
                 textAlign: TextAlign.center,
@@ -885,8 +749,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-
-              // One-line meaning
               Text(
                 quickMeaning,
                 textAlign: TextAlign.center,
@@ -900,14 +762,11 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-
-              // Scrollable content so long text never overflows
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // What we found
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -958,8 +817,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-
-                      // How it's measured
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -1013,8 +870,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-
-              // Close button
               SizedBox(
                 width: double.infinity,
                 height: 40,
@@ -1044,7 +899,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     );
   }
 
-  // --- INDICATORS HEADER (title + info icon above the constructs box) ---
   Widget _buildIndicatorsHeader() {
     return Padding(
       padding: const EdgeInsets.only(left: 4),
@@ -1074,7 +928,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     );
   }
 
-  // --- INDICATORS INFO DIALOG ---
   void _showIndicatorsInfoDialog() {
     const accent = ColorTheme.deepNavyBlue;
 
@@ -1108,7 +961,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'How We Observed',
+                'How The System Observed',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTextStyles.fredoka,
@@ -1126,7 +979,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Text(
-                  'These are the two things we look at while your child plays: '
+                  'These are the two things the system look at while your child plays: '
                   'Engagement (how much they join in and stay with the '
                   'activities) and Attention, which includes concentration (whether '
                   'their eyes stay on the activity, whether they come back '
@@ -1173,7 +1026,41 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     );
   }
 
-  // --- CONSTRUCT ROW (one section inside the shared constructs box) ---
+  Widget _emptyCameraEngagementSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.bolt_rounded, color: ColorTheme.orange, size: 22),
+            SizedBox(width: 10),
+            Text(
+              'ENGAGEMENT',
+              style: TextStyle(
+                fontFamily: AppTextStyles.fredoka,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: ColorTheme.orange,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'No camera readings were recorded during this session.',
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 12,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            color: ColorTheme.mutedGrey,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildConstructCard(
     String title,
     Map<String, dynamic> insightData,
@@ -1200,8 +1087,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           ],
         ),
         const SizedBox(height: 10),
-
-        // Short Analysis preview
         SizedBox(
           width: double.infinity,
           child: Text(
@@ -1217,8 +1102,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           ),
         ),
         const SizedBox(height: 12),
-
-        // Learn More pill button (bottom right)
         Align(
           alignment: Alignment.centerRight,
           child: SizedBox(
@@ -1250,11 +1133,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                     ),
                   ),
                   SizedBox(width: 4),
-                  // Icon(
-                  //   Icons.chevron_right_rounded,
-                  //   size: 11,
-                  //   color: Colors.white,
-                  // ),
                 ],
               ),
             ),
@@ -1264,7 +1142,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     );
   }
 
-  // --- CONSTRUCTS BOX (Engagement / Attention in one card) ---
   Widget _buildConstructsBox() {
     final entries = <Widget>[];
     final specs = [
@@ -1305,64 +1182,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
     );
   }
 
-  // --- DISCLAIMER pinned at the bottom of the screen ---
-  // Widget _buildDisclaimer() {
-  //   return Container(
-  //     width: double.infinity,
-  //     margin: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-  //     padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-  //     decoration: BoxDecoration(
-  //       color: const Color(0xFFFFFDF5),
-  //       borderRadius: BorderRadius.circular(18),
-  //       border: Border.all(color: ColorTheme.mutedGrey, width: 2),
-  //     ),
-  //     child: Column(
-  //       mainAxisSize: MainAxisSize.min,
-  //       crossAxisAlignment: CrossAxisAlignment.start,
-  //       children: [
-  //         Row(
-  //           children: [
-  //             const Icon(
-  //               Icons.privacy_tip_outlined,
-  //               size: 16,
-  //               color: ColorTheme.mutedGrey,
-  //             ),
-  //             const SizedBox(width: 6),
-  //             const Text(
-  //               'DATA DISCLAIMER',
-  //               style: TextStyle(
-  //                 fontFamily: AppTextStyles.fredoka,
-  //                 fontSize: 12,
-  //                 fontWeight: FontWeight.w800,
-  //                 color: ColorTheme.mutedGrey,
-  //                 letterSpacing: 0.5,
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //         const SizedBox(height: 6),
-  //         const Text(
-  //           'All analytical reports, performance bands, and trend metrics '
-  //               'displayed in this section are generated based solely on '
-  //               'interactions, completion rates, and behavioral data collected '
-  //               'during active in-app gameplay sessions. These insights serve as '
-  //               'formative guidance and should not be used as formal educational '
-  //               'diagnostic assessments.',
-  //           textAlign: TextAlign.justify,
-  //           style: TextStyle(
-  //             fontFamily: 'Nunito',
-  //             fontSize: 9.5,
-  //             fontStyle: FontStyle.italic,
-  //             fontWeight: FontWeight.w600,
-  //             color: ColorTheme.mutedGrey,
-  //             height: 1.35,
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1370,7 +1189,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       appBar: AppBar(
         backgroundColor: ColorTheme.cream,
         elevation: 0,
-        // Stop Material 3 from tinting the app bar when content scrolls.
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
@@ -1380,13 +1198,10 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        // (i) icon removed — disclaimer now lives at the bottom of the screen.
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // --- HEADER & DROPDOWN ---
-            // Solid background so nothing can show through the fixed header.
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -1404,7 +1219,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 child: Column(
                   children: [
-                    // 1. THE DYNAMIC MOCKUP HEADER
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1452,22 +1266,11 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
-
-                    // Divider under the subject description
-                    // const Divider(
-                    //   color: Color(0xFFA5E3E8),
-                    //   thickness: 1.5,
-                    //   height: 1.5,
-                    // ),
-                    const SizedBox(height: 16),
-
-                    // 2. THE DROPDOWN & CALENDAR DATE
+                    const SizedBox(height: 34),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // The Cycle Selector Dropdown
                         if (_availableCycles.length > 1)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -1530,10 +1333,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                               color: ColorTheme.deepNavyBlue,
                             ),
                           ),
-
                         const SizedBox(width: 8),
-
-                        // The Date & Time (Now with flex wrapping!)
                         Expanded(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
@@ -1565,8 +1365,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 ),
               ),
             ),
-
-            // Note about how many plays are kept
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
               child: Row(
@@ -1584,7 +1382,7 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                   Expanded(
                     child: Text(
                       'Only your child\'s $_maxStoredCycles most recent plays '
-                          'are saved. Starting a new play replaces the oldest one.',
+                      'are saved. Starting a new play replaces the oldest one.',
                       style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 10.5,
@@ -1598,8 +1396,6 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                 ],
               ),
             ),
-
-            // --- REPORT BODY ---
             Expanded(
               child: _isLoading
                   ? Center(
@@ -1689,12 +1485,21 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
                           ),
                           const SizedBox(height: 30),
 
-                          // "WHAT WE OBSERVED" heading with (i) info icon
+                          // SYSTEM OBSERVATIONS
                           _buildIndicatorsHeader(),
                           const SizedBox(height: 10),
 
                           // ENGAGEMENT / ATTENTION
                           _buildConstructsBox(),
+                          const SizedBox(height: 18),
+
+                          // VISUAL METRICS SECTION
+                          if (_visualMetrics != null)
+                            EngagementAndAttentionVisualSection(
+                              metrics: _visualMetrics!,
+                              emptyEngagementBuilder:
+                                  _emptyCameraEngagementSection,
+                            ),
                         ],
                       ),
                     ),
@@ -1704,4 +1509,22 @@ class _CategoryReportScreenState extends State<CategoryReportScreen> {
       ),
     );
   }
+}
+
+/// Builds one graph reading from a saved `emotions` entry. [segment] is the
+/// index of the game it came from.
+AttentionSample _attentionSampleFrom(dynamic entry, int segment) {
+  if (entry is Map) {
+    final rawTs = entry['timestamp'];
+    return AttentionSample(
+      timestamp: rawTs is DateTime
+          ? rawTs
+          : rawTs is Timestamp
+          ? rawTs.toDate()
+          : DateTime.tryParse('${rawTs ?? ''}'),
+      state: '${entry['state'] ?? entry['label'] ?? ''}',
+      segment: segment,
+    );
+  }
+  return AttentionSample(state: '$entry', segment: segment);
 }
