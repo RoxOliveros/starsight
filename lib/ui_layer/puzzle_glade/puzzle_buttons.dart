@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import '../../business_layer/audio_helper.dart';
+import '../../business_layer/exit_confirm_dialog.dart';
 import '../../games_ui_layer/games_audio_helper.dart';
 import 'puzzle_theme.dart';
 
@@ -41,14 +41,23 @@ class PuzzleBackButton extends StatelessWidget {
 class PuzzleXButton extends StatelessWidget {
   const PuzzleXButton({super.key});
 
+  Future<void> _confirmExit(BuildContext context) async {
+    GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
+
+    final leave = await showExitConfirmation(
+      context,
+      backgroundColor: const Color(0xFFFFF9C4),
+    );
+    if (!leave || !context.mounted) return;
+
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-        onTap: () {
-          GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
-          Navigator.pop(context);
-        },
-        child: Image.asset('assets/images/buttons/x_yellow.png', width: 50)
+      onTap: () => _confirmExit(context),
+      child: Image.asset('assets/images/buttons/x_yellow.png', width: 50),
     );
   }
 }
