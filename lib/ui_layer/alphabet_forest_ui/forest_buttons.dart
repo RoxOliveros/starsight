@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../business_layer/audio_helper.dart';
+import '../../business_layer/exit_confirm_dialog.dart';
 import '../../games_ui_layer/games_audio_helper.dart';
 import 'forest_level.dart';
 import 'forest_theme.dart';
@@ -40,17 +41,26 @@ class ForestXButton extends StatelessWidget {
 
   const ForestXButton({super.key, this.onTap});
 
+  Future<void> _confirmExit(BuildContext context) async {
+    GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
+
+    final leave = await showExitConfirmation(
+      context,
+      backgroundColor: const Color(0xFFFFF8E1),
+    );
+    if (!leave || !context.mounted) return;
+
+    if (onTap != null) {
+      onTap!();
+    } else {
+      ForestNav.leaveGame(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
-        if (onTap != null) {
-          onTap!();
-        } else {
-          ForestNav.leaveGame(context);
-        }
-      },
+      onTap: () => _confirmExit(context),
       child: Image.asset('assets/images/buttons/x_darkgreen.png', width: 50),
     );
   }

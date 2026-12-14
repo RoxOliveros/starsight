@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../business_layer/audio_helper.dart';
+import '../../business_layer/exit_confirm_dialog.dart';
 import '../../games_ui_layer/games_audio_helper.dart';
 import 'lagoon_theme.dart';
 
@@ -55,13 +56,22 @@ class LagoonNav {
 class LagoonXButton extends StatelessWidget {
   const LagoonXButton({super.key});
 
+  Future<void> _confirmExit(BuildContext context) async {
+    GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
+
+    final leave = await showExitConfirmation(
+      context,
+      backgroundColor: const Color(0xFFF5E6D3),
+    );
+    if (!leave || !context.mounted) return;
+
+    LagoonNav.backToLevels(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        GamesSfxPlayer.instance.play(GameSfx.bubbleClick);
-        LagoonNav.backToLevels(context);
-      },
+      onTap: () => _confirmExit(context),
       child: Image.asset('assets/images/buttons/x_brown.png', width: 50),
     );
   }
